@@ -1344,6 +1344,133 @@ mark.clue-highlight {
   margin-top: 8px;
 }
 
+/* ============================================================================
+   DESIGN EXCLUSIVO POR TIPO DE ARQUIVO (MODAL / VISUALIZADOR)
+   ============================================================================ */
+
+/* 1. PLANTA TÉCNICA / MAPA / TÁBUA DE MARÉS (Estilo Blueprint / Papel Quadriculado) */
+.paper-sheet.doc-theme-blueprint {
+  background-color: #163a5f;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+  background-size: 20px 20px;
+  color: #eef6ff;
+  border: 2px solid #8ec5ff;
+  box-shadow: 0 18px 44px rgba(8, 22, 38, 0.7);
+}
+.paper-sheet.doc-theme-blueprint .doc-badge {
+  background: #8ec5ff;
+  color: #0d253f;
+}
+.paper-sheet.doc-theme-blueprint .doc-code,
+.paper-sheet.doc-theme-blueprint .modal-close {
+  color: #c2dfff;
+}
+.paper-sheet.doc-theme-blueprint .doc-body {
+  background: rgba(9, 28, 48, 0.65);
+  border: 1px dashed #8ec5ff;
+  color: #eef6ff;
+  font-family: 'Courier Prime', monospace;
+}
+
+/* 2. LIVRO DE RONDA / REGISTRO / ESTOQUE (Folha Pautada com Margem Vermelha) */
+.paper-sheet.doc-theme-ledger {
+  background-color: #f9f6ee;
+  border-left: 14px solid #6b4e3d;
+  border-top: 2px solid #d5cbb8;
+}
+.paper-sheet.doc-theme-ledger .doc-badge {
+  background: #3d634b;
+  color: #fff;
+}
+.paper-sheet.doc-theme-ledger .doc-body {
+  background-color: #fffdf7;
+  background-image:
+    linear-gradient(90deg, transparent 28px, rgba(188, 66, 66, 0.35) 28px, rgba(188, 66, 66, 0.35) 30px, transparent 30px),
+    repeating-linear-gradient(transparent, transparent 27px, rgba(100, 130, 160, 0.22) 28px);
+  padding-left: 44px;
+  line-height: 28px;
+  font-family: 'Courier Prime', monospace;
+}
+
+/* 3. DEPOIMENTO / DOCUMENTO OFICIAL (Formulário Policial / Ficha com Carimbo) */
+.paper-sheet.doc-theme-official {
+  background-color: #f4efe1;
+  border-top: 8px solid #9e2a2b;
+}
+.paper-sheet.doc-theme-official .doc-badge {
+  background: #9e2a2b;
+  color: #fff;
+}
+.paper-sheet.doc-theme-official .doc-body {
+  background: #fcfaf2;
+  border: 1.5px solid #bfb397;
+  border-left: 5px solid #9e2a2b;
+  box-shadow: inset 0 0 0 3px #f4efe1;
+}
+
+/* 4. BILHETE / CARTA / CADERNO / DIÁRIO (Papel Envelhecido Manuscrito) */
+.paper-sheet.doc-theme-note {
+  background-color: #fcf3c7;
+  background-image: linear-gradient(180deg, #fff7d1 0%, #f5e6a8 100%);
+  border: 1px solid #d4bd6a;
+  border-top: 12px solid #ebd26b;
+}
+.paper-sheet.doc-theme-note .doc-badge {
+  background: #8a6418;
+  color: #fff;
+}
+.paper-sheet.doc-theme-note .doc-body {
+  background: rgba(255, 253, 240, 0.7);
+  border: 1px dashed #c9b052;
+  font-family: 'Caveat', cursive;
+  font-size: 1.45rem;
+  line-height: 1.45;
+  color: #261b12;
+}
+
+/* 5. LOG DE SISTEMA / CÂMERA / MENSAGEM / CELULAR (Terminal Digital Escuro) */
+.paper-sheet.doc-theme-digital {
+  background-color: #101914;
+  color: #c8f7d6;
+  border: 2px solid #3c8c5c;
+  box-shadow: 0 0 28px rgba(45, 160, 92, 0.25);
+}
+.paper-sheet.doc-theme-digital .doc-badge {
+  background: #2f7d4d;
+  color: #fff;
+}
+.paper-sheet.doc-theme-digital .doc-code,
+.paper-sheet.doc-theme-digital .modal-close {
+  color: #7ee0a2;
+}
+.paper-sheet.doc-theme-digital .doc-body {
+  background: #070d0a;
+  border: 1px solid #2f7d4d;
+  color: #8affb2;
+  font-family: 'Courier Prime', monospace;
+}
+
+/* 6. COMPROVANTE / RECIBO (Bobina de Papel Térmico com Borda Serrilhada) */
+.paper-sheet.doc-theme-receipt {
+  background-color: #faf9f5;
+  border-top: 4px dashed #999;
+  border-bottom: 4px dashed #999;
+  max-width: 520px;
+}
+.paper-sheet.doc-theme-receipt .doc-badge {
+  background: #444;
+  color: #fff;
+}
+.paper-sheet.doc-theme-receipt .doc-body {
+  background: #fff;
+  border: 1px dashed #aaa;
+  font-family: 'Courier Prime', monospace;
+  font-size: 0.92rem;
+  text-align: left;
+}
+
 @media (max-width: 900px) {
   .workspace-grid {
     grid-template-columns: 1fr;

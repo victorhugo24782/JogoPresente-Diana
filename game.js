@@ -1,7 +1,7 @@
 /**
  * ============================================================================
  * MOTOR DO JOGO INVESTIGATIVO — VERSÃO COMPLETA PARA DIANA
- * Aba lateral retrátil de Post-its + Organizar + Resetar posições + Lupa + UV
+ * Temas por tipo de arquivo + Post-its + Organizar + Resetar posições + Lupa/UV
  * ============================================================================
  */
 
@@ -526,6 +526,31 @@ function applyCoverPersonalization() {
   document.getElementById("intro-friend-name").textContent = GAME_COLLECTION.friendName;
   document.getElementById("intro-dedication-text").textContent = GAME_COLLECTION.dedicationText;
   document.getElementById("finale-friend-name").textContent = GAME_COLLECTION.friendName;
+}
+
+// ============================================================================
+// TEMA VISUAL EXCLUSIVO POR TIPO DE ARQUIVO
+// ============================================================================
+
+function getDocVisualTheme(doc) {
+  const t = (doc.type || "").toUpperCase();
+
+  if (t.includes("PLANTA") || t.includes("MAPA") || t.includes("MARÉ") || t.includes("MARE") || t.includes("CROQUI")) {
+    return "blueprint";
+  }
+  if (t.includes("LOG") || t.includes("CÂMERA") || t.includes("CAMERA") || t.includes("MENSAGEM") || t.includes("CELULAR") || t.includes("SISTEMA")) {
+    return "digital";
+  }
+  if (t.includes("RONDA") || t.includes("LIVRO") || t.includes("REGISTRO") || t.includes("ESTOQUE")) {
+    return "ledger";
+  }
+  if (t.includes("BILHETE") || t.includes("CARTA") || t.includes("CADERNO") || t.includes("DIÁRIO") || t.includes("DIARIO") || doc.visualStyle === "note") {
+    return "note";
+  }
+  if (t.includes("RECIBO") || t.includes("COMPROVANTE") || t.includes("PASSAGEM") || t.includes("TICKET")) {
+    return "receipt";
+  }
+  return "official";
 }
 
 // ============================================================================
@@ -1117,6 +1142,20 @@ function openDocumentModal(docId) {
   const state = getActiveCaseState();
   const doc = caseData.documents.find((d) => d.id === docId);
   if (!doc) return;
+
+  // Aplica o tema visual exclusivo no modal do documento
+  const sheetEl = document.querySelector("#modal-document .paper-sheet");
+  if (sheetEl) {
+    sheetEl.classList.remove(
+      "doc-theme-blueprint",
+      "doc-theme-ledger",
+      "doc-theme-official",
+      "doc-theme-note",
+      "doc-theme-digital",
+      "doc-theme-receipt"
+    );
+    sheetEl.classList.add(`doc-theme-${getDocVisualTheme(doc)}`);
+  }
 
   SoundEngine.playPaperSound();
   state.selectedDocId = doc.id;
@@ -1774,47 +1813,82 @@ function drawDocumentCards(p) {
     const isHovered = hoveredDocId === card.id;
     const isExamined = state && state.examinedDocs.includes(card.id);
     const hasSecretFound = state && state.discoveredSecrets.includes(card.id);
+    const theme = getDocVisualTheme(card);
 
     p.push();
     p.translate(card.px, card.py);
     p.rotate(isHovered ? 0 : card.angle);
     if (isHovered) p.scale(1.04);
 
+    // Sombra do cartão
     p.noStroke();
-    p.fill(0, 0, 0, isHovered ? 95 : 65);
+    p.fill(0, 0, 0, isHovered ? 105 : 70);
     p.rect(-card.w / 2 + 4, -card.h / 2 + 5, card.w, card.h, 3);
 
-    if (card.visualStyle === "note") {
-      p.fill(247, 236, 181);
-    } else if (card.visualStyle === "photo") {
-      p.fill(235, 232, 224);
+    // Cor de fundo e borda conforme o tipo de arquivo
+    if (theme === "blueprint") {
+      p.fill(24, 62, 102);
+      p.stroke(hasSecretFound ? "#ffd94a" : (isHovered ? "#ffffff" : "#8ec5ff"));
+    } else if (theme === "digital") {
+      p.fill(16, 28, 22);
+      p.stroke(hasSecretFound ? "#ffd94a" : (isHovered ? "#8affb2" : "#3c8c5c"));
+    } else if (theme === "ledger") {
+      p.fill(249, 246, 238);
+      p.stroke(hasSecretFound ? "#d49b1e" : (isHovered ? "#9e2a2b" : "#8a7965"));
+    } else if (theme === "note") {
+      p.fill(252, 240, 177);
+      p.stroke(hasSecretFound ? "#d49b1e" : (isHovered ? "#9e2a2b" : "#ccb154"));
+    } else if (theme === "receipt") {
+      p.fill(250, 249, 245);
+      p.stroke(hasSecretFound ? "#d49b1e" : (isHovered ? "#9e2a2b" : "#999999"));
     } else {
+      // official / depoimento
       p.fill(244, 239, 225);
+      p.stroke(hasSecretFound ? "#d49b1e" : (isHovered ? "#9e2a2b" : "#b8ad94"));
     }
-
-    if (hasSecretFound) {
-      p.stroke("#d49b1e");
-      p.strokeWeight(2.5);
-    } else {
-      p.stroke(isHovered ? "#9e2a2b" : "#b8ad94");
-      p.strokeWeight(isHovered ? 2.5 : 1);
-    }
+    p.strokeWeight(isHovered || hasSecretFound ? 2.5 : 1.2);
     p.rect(-card.w / 2, -card.h / 2, card.w, card.h, 3);
 
+    // Detalhes internos exclusivos na mesa
+    if (theme === "blueprint") {
+      p.stroke(255, 255, 255, 26);
+      p.strokeWeight(1);
+      for (let gx = -card.w / 2 + 12; gx < card.w / 2; gx += 12) {
+        p.line(gx, -card.h / 2 + 20, gx, card.h / 2);
+      }
+      for (let gy = -card.h / 2 + 28; gy < card.h / 2; gy += 12) {
+        p.line(-card.w / 2, gy, card.w / 2, gy);
+      }
+    } else if (theme === "ledger") {
+      p.stroke(190, 75, 75, 110);
+      p.strokeWeight(1);
+      p.line(-card.w / 2 + 16, -card.h / 2 + 20, -card.w / 2 + 16, card.h / 2);
+    }
+
+    // Faixa de cabeçalho conforme o tipo
     p.noStroke();
-    p.fill(44, 34, 30);
+    if (theme === "blueprint") p.fill(14, 42, 71);
+    else if (theme === "digital") p.fill(36, 94, 60);
+    else if (theme === "ledger") p.fill(61, 99, 75);
+    else if (theme === "note") p.fill(138, 100, 24);
+    else if (theme === "receipt") p.fill(75, 75, 75);
+    else p.fill(138, 36, 38); // official / depoimento
+
     p.rect(-card.w / 2, -card.h / 2, card.w, 20, 3, 3, 0, 0);
 
-    p.fill(244, 239, 225);
-    p.textSize(9.5);
+    // Texto do cabeçalho
+    p.fill(255);
+    p.textSize(9.2);
     p.textAlign(p.LEFT, p.CENTER);
     p.text(`${card.id} • ${card.type}`, -card.w / 2 + 7, -card.h / 2 + 10);
 
-    p.fill(44, 34, 30);
-    p.textSize(11);
+    // Título do documento
+    p.fill(theme === "blueprint" ? "#eef6ff" : (theme === "digital" ? "#9dffbf" : "#2c221e"));
+    p.textSize(10.8);
     p.textAlign(p.LEFT, p.TOP);
     p.text(card.title, -card.w / 2 + 8, -card.h / 2 + 25, card.w - 16, 34);
 
+    // Etiqueta de Post-it salvo ou linhas decorativas
     if (hasSecretFound) {
       p.noStroke();
       p.fill(255, 240, 145);
@@ -1824,21 +1898,26 @@ function drawDocumentCards(p) {
       p.textAlign(p.LEFT, p.CENTER);
       p.text("🟨 POST-IT SALVO!", -card.w / 2 + 10, 15);
     } else {
-      p.stroke(160, 150, 130);
+      if (theme === "blueprint") p.stroke(142, 197, 255, 130);
+      else if (theme === "digital") p.stroke(110, 225, 155, 140);
+      else p.stroke(150, 140, 120, 150);
+
       p.strokeWeight(1.2);
+      const startX = theme === "ledger" ? -card.w / 2 + 22 : -card.w / 2 + 8;
       for (let lineY = 10; lineY <= 26; lineY += 8) {
-        p.line(-card.w / 2 + 8, lineY, card.w / 2 - 14, lineY);
+        p.line(startX, lineY, card.w / 2 - 14, lineY);
       }
     }
 
+    // Status (Lido / Novo)
     p.noStroke();
     p.textSize(8.5);
     p.textAlign(p.RIGHT, p.BOTTOM);
     if (isExamined) {
-      p.fill(36, 92, 54);
+      p.fill(theme === "blueprint" || theme === "digital" ? "#8affb2" : "#245c36");
       p.text("✓ LIDO", card.w / 2 - 7, card.h / 2 - 5);
     } else {
-      p.fill(158, 42, 43);
+      p.fill(theme === "blueprint" || theme === "digital" ? "#ffd275" : "#9e2a2b");
       p.text("● NOVO", card.w / 2 - 7, card.h / 2 - 5);
     }
 
