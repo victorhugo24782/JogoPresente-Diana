@@ -1262,6 +1262,7 @@ mark.clue-highlight {
   border-radius: 4px;
   font-family: 'Courier Prime', monospace;
   font-size: 0.86rem;
+  color: var(--ink-brown);
 }
 
 .doc-secret-note {
@@ -1469,6 +1470,20 @@ mark.clue-highlight {
   font-family: 'Courier Prime', monospace;
   font-size: 0.92rem;
   text-align: left;
+}
+
+/* ============================================================================
+   CORREÇÃO DE CONTRASTE NOS TEMAS ESCUROS (BLUEPRINT & DIGITAL)
+   ============================================================================ */
+.paper-sheet.doc-theme-blueprint .doc-visual-preview,
+.paper-sheet.doc-theme-blueprint .doc-toolbar,
+.paper-sheet.doc-theme-blueprint .highlight-hint,
+.paper-sheet.doc-theme-blueprint .doc-secret-locked,
+.paper-sheet.doc-theme-digital .doc-visual-preview,
+.paper-sheet.doc-theme-digital .doc-toolbar,
+.paper-sheet.doc-theme-digital .highlight-hint,
+.paper-sheet.doc-theme-digital .doc-secret-locked {
+  color: #2c221e;
 }
 
 @media (max-width: 900px) {

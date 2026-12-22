@@ -1,7 +1,7 @@
 /**
  * ============================================================================
  * MOTOR DO JOGO INVESTIGATIVO — VERSÃO COMPLETA PARA DIANA
- * Temas por tipo de arquivo + Post-its + Organizar + Resetar posições + Lupa/UV
+ * Temas por tipo de arquivo (todos os casos) + Post-its + Organizar + Resetar posições + Lupa/UV
  * ============================================================================
  */
 
@@ -529,27 +529,58 @@ function applyCoverPersonalization() {
 }
 
 // ============================================================================
-// TEMA VISUAL EXCLUSIVO POR TIPO DE ARQUIVO
+// TEMA VISUAL EXCLUSIVO POR TIPO DE ARQUIVO (COBRINDO OS 3 CASOS)
 // ============================================================================
 
 function getDocVisualTheme(doc) {
   const t = (doc.type || "").toUpperCase();
 
-  if (t.includes("PLANTA") || t.includes("MAPA") || t.includes("MARÉ") || t.includes("MARE") || t.includes("CROQUI")) {
+  // 1. BLUEPRINT (Azul quadriculado)
+  if (
+    t.includes("PLANTA") || t.includes("MAPA") || t.includes("MARÉ") ||
+    t.includes("MARE") || t.includes("BOLETIM") || t.includes("CROQUI") ||
+    t.includes("LAUDO")
+  ) {
     return "blueprint";
   }
-  if (t.includes("LOG") || t.includes("CÂMERA") || t.includes("CAMERA") || t.includes("MENSAGEM") || t.includes("CELULAR") || t.includes("SISTEMA")) {
+
+  // 2. DIGITAL (Terminal escuro verde)
+  if (
+    t.includes("LOG") || t.includes("CÂMERA") || t.includes("CAMERA") ||
+    t.includes("MENSAGEM") || t.includes("CELULAR") || t.includes("SISTEMA") ||
+    t.includes("RÁDIO") || t.includes("RADIO") || t.includes("METADADOS") ||
+    t.includes("FOTO")
+  ) {
     return "digital";
   }
-  if (t.includes("RONDA") || t.includes("LIVRO") || t.includes("REGISTRO") || t.includes("ESTOQUE")) {
+
+  // 3. LEDGER (Folha pautada verde/marrom)
+  if (
+    t.includes("RONDA") || t.includes("LIVRO") || t.includes("REGISTRO") ||
+    t.includes("ESTOQUE") || t.includes("INVENTÁRIO") || t.includes("INVENTARIO") ||
+    t.includes("PORTARIA") || t.includes("CAMPO")
+  ) {
     return "ledger";
   }
-  if (t.includes("BILHETE") || t.includes("CARTA") || t.includes("CADERNO") || t.includes("DIÁRIO") || t.includes("DIARIO") || doc.visualStyle === "note") {
+
+  // 4. NOTE (Papel amarelado manuscrito)
+  if (
+    t.includes("BILHETE") || t.includes("CARTA") || t.includes("CADERNO") ||
+    t.includes("DIÁRIO") || t.includes("DIARIO") || t.includes("NOTA") ||
+    doc.visualStyle === "note"
+  ) {
     return "note";
   }
-  if (t.includes("RECIBO") || t.includes("COMPROVANTE") || t.includes("PASSAGEM") || t.includes("TICKET")) {
+
+  // 5. RECEIPT (Bobina de papel / cinza)
+  if (
+    t.includes("RECIBO") || t.includes("COMPROVANTE") || t.includes("PASSAGEM") ||
+    t.includes("TICKET")
+  ) {
     return "receipt";
   }
+
+  // 6. OFFICIAL (Vermelho / Creme — Depoimento, Notificação Judicial, etc.)
   return "official";
 }
 
