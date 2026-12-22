@@ -1,7 +1,7 @@
 /**
  * ============================================================================
  * MOTOR DO JOGO INVESTIGATIVO — VERSÃO COMPLETA PARA DIANA
- * Aba lateral retrátil para Post-its de cada prova + Menu + Lupa + Luz UV
+ * Aba lateral retrátil de Post-its + Organizar + Resetar posições + Lupa + UV
  * ============================================================================
  */
 
@@ -10,7 +10,7 @@ const STORAGE_KEY = "dossie_diana_save_v11";
 let appState = {
   screen: "intro",
   activeCaseId: null,
-  deskTool: "inspect",     // 'inspect' | 'magnifier' | 'uv' | 'thread'
+  deskTool: "inspect",     // 'inspect' | 'magnifier' | 'uv' | 'thread' | 'move'
   pendingThreadDocId: null,
   secretUnlocked: false,
   musicTheme: "misterio",  // 'misterio' | 'chuva' | 'tensao'
@@ -21,6 +21,9 @@ let appState = {
 
 let docCardsVisuals = [];
 let hoveredDocId = null;
+let draggingDocCard = null;
+let dragOffsetX = 0;
+let dragOffsetY = 0;
 let p5Instance = null;
 let cooldownInterval = null;
 let typedBuffer = "";
@@ -502,12 +505,16 @@ function getActiveCaseState() {
       highlightedDocs: [],
       savedClues: [],
       customThreads: [],
+      docPositions: {},
       credibility: 3,
       cooldownUntil: 0,
       selectedDocId: null,
       hintVisible: false,
       solved: false
     };
+  }
+  if (!appState.casesProgress[caseId].docPositions) {
+    appState.casesProgress[caseId].docPositions = {};
   }
   return appState.casesProgress[caseId];
 }
@@ -693,6 +700,7 @@ function renderCasesHub() {
 function openCase(caseId) {
   appState.activeCaseId = caseId;
   appState.pendingThreadDocId = null;
+  draggingDocCard = null;
   togglePostitDrawer(false);
   setDeskTool("inspect");
 
@@ -719,11 +727,14 @@ function openCase(caseId) {
 function setDeskTool(toolName) {
   appState.deskTool = toolName;
   appState.pendingThreadDocId = null;
+  draggingDocCard = null;
 
   document.getElementById("btn-tool-inspect").classList.toggle("active", toolName === "inspect");
   document.getElementById("btn-tool-magnifier").classList.toggle("active", toolName === "magnifier");
   document.getElementById("btn-tool-uv").classList.toggle("active", toolName === "uv");
   document.getElementById("btn-tool-thread").classList.toggle("active", toolName === "thread");
+  const btnMove = document.getElementById("btn-tool-move");
+  if (btnMove) btnMove.classList.toggle("active", toolName === "move");
 
   const hintEl = document.getElementById("canvas-mode-hint");
   if (toolName === "inspect") {
@@ -734,6 +745,20 @@ function setDeskTool(toolName) {
     hintEl.textContent = "🔦 Luz Negra (UV) ativa: ilumine os documentos para revelar pistas e salvar na aba de post-its!";
   } else if (toolName === "thread") {
     hintEl.textContent = "🧵 Modo Conexão: clique no primeiro documento e depois no segundo para prender um fio vermelho.";
+  } else if (toolName === "move") {
+    hintEl.textContent = "✋ Modo Organizar: clique e arraste os documentos para reposicioná-los na mesa.";
+  }
+}
+
+function resetDocPositions() {
+  const state = getActiveCaseState();
+  state.docPositions = {};
+  saveData();
+  rebuildCanvasDocuments();
+  SoundEngine.playPaperSound();
+  const hintEl = document.getElementById("canvas-mode-hint");
+  if (hintEl) {
+    hintEl.textContent = "↺ Documentos devolvidos às posições originais da pasta!";
   }
 }
 
@@ -1329,6 +1354,11 @@ function bindUIEvents() {
   document.getElementById("btn-tool-magnifier").addEventListener("click", () => setDeskTool("magnifier"));
   document.getElementById("btn-tool-uv").addEventListener("click", () => setDeskTool("uv"));
   document.getElementById("btn-tool-thread").addEventListener("click", () => setDeskTool("thread"));
+  const btnMove = document.getElementById("btn-tool-move");
+  if (btnMove) btnMove.addEventListener("click", () => setDeskTool("move"));
+  const btnResetPos = document.getElementById("btn-reset-positions");
+  if (btnResetPos) btnResetPos.addEventListener("click", resetDocPositions);
+
   document.getElementById("btn-clear-threads").addEventListener("click", () => {
     const state = getActiveCaseState();
     state.customThreads = [];
@@ -1379,7 +1409,7 @@ function bindUIEvents() {
 }
 
 // ============================================================================
-// CANVAS INTERATIVO COM p5.js (FIOS + LUPA + LUZ NEGRA UV)
+// CANVAS INTERATIVO COM p5.js (ORGANIZAR + FIOS + LUPA + LUZ NEGRA UV)
 // ============================================================================
 
 function getAvailableDocuments() {
@@ -1394,19 +1424,26 @@ function getAvailableDocuments() {
 function rebuildCanvasDocuments() {
   if (!p5Instance) return;
   const docs = getAvailableDocuments();
+  const state = getActiveCaseState();
   const w = p5Instance.width;
   const h = p5Instance.height;
 
   const cardW = Math.max(135, Math.min(188, w * 0.22));
   const cardH = cardW * 0.75;
 
-  docCardsVisuals = docs.map((doc) => ({
-    ...doc,
-    px: doc.xRatio * w,
-    py: doc.yRatio * h,
-    w: cardW,
-    h: cardH
-  }));
+  docCardsVisuals = docs.map((doc) => {
+    const saved = state && state.docPositions && state.docPositions[doc.id];
+    const xRatio = saved ? saved.xRatio : doc.xRatio;
+    const yRatio = saved ? saved.yRatio : doc.yRatio;
+
+    return {
+      ...doc,
+      px: xRatio * w,
+      py: yRatio * h,
+      w: cardW,
+      h: cardH
+    };
+  });
 }
 
 function initP5IfNeeded() {
@@ -1465,19 +1502,54 @@ function initP5IfNeeded() {
       } else if (appState.deskTool === "magnifier" || appState.deskTool === "uv") {
         revealSecretWithForensicTool(clicked);
         togglePostitDrawer(true);
+      } else if (appState.deskTool === "move") {
+        draggingDocCard = clicked;
+        dragOffsetX = clicked.px - p.mouseX;
+        dragOffsetY = clicked.py - p.mouseY;
+      }
+    };
+
+    p.mouseDragged = () => {
+      if (appState.deskTool === "move" && draggingDocCard) {
+        const marginX = draggingDocCard.w / 2 + 16;
+        const marginY = draggingDocCard.h / 2 + 24;
+        draggingDocCard.px = p.constrain(p.mouseX + dragOffsetX, marginX, p.width - marginX);
+        draggingDocCard.py = p.constrain(p.mouseY + dragOffsetY, marginY, p.height - marginY);
+      }
+    };
+
+    p.mouseReleased = () => {
+      if (draggingDocCard) {
+        const state = getActiveCaseState();
+        if (!state.docPositions) state.docPositions = {};
+        state.docPositions[draggingDocCard.id] = {
+          xRatio: draggingDocCard.px / p.width,
+          yRatio: draggingDocCard.py / p.height
+        };
+        saveData();
+        draggingDocCard = null;
       }
     };
 
     p.touchMoved = () => {
       if (appState.screen !== "board") return;
-      if (p.touches.length > 0 && (appState.deskTool === "magnifier" || appState.deskTool === "uv")) {
+      if (p.touches.length > 0) {
         const t = p.touches[0];
-        const hit = getDocAtPosition(t.x, t.y);
-        if (hit) {
-          hoveredDocId = hit.id;
-          revealSecretWithForensicTool(hit);
+        if (appState.deskTool === "move" && draggingDocCard) {
+          const marginX = draggingDocCard.w / 2 + 16;
+          const marginY = draggingDocCard.h / 2 + 24;
+          draggingDocCard.px = p.constrain(t.x + dragOffsetX, marginX, p.width - marginX);
+          draggingDocCard.py = p.constrain(t.y + dragOffsetY, marginY, p.height - marginY);
+          return false;
         }
-        return false;
+        if (appState.deskTool === "magnifier" || appState.deskTool === "uv") {
+          const hit = getDocAtPosition(t.x, t.y);
+          if (hit) {
+            hoveredDocId = hit.id;
+            revealSecretWithForensicTool(hit);
+          }
+          return false;
+        }
       }
     };
 
@@ -1493,11 +1565,28 @@ function initP5IfNeeded() {
             hoveredDocId = clicked.id;
             revealSecretWithForensicTool(clicked);
             togglePostitDrawer(true);
+          } else if (appState.deskTool === "move") {
+            draggingDocCard = clicked;
+            dragOffsetX = clicked.px - t.x;
+            dragOffsetY = clicked.py - t.y;
           } else {
             openDocumentModal(clicked.id);
           }
           return false;
         }
+      }
+    };
+
+    p.touchEnded = () => {
+      if (draggingDocCard) {
+        const state = getActiveCaseState();
+        if (!state.docPositions) state.docPositions = {};
+        state.docPositions[draggingDocCard.id] = {
+          xRatio: draggingDocCard.px / p.width,
+          yRatio: draggingDocCard.py / p.height
+        };
+        saveData();
+        draggingDocCard = null;
       }
     };
   };
@@ -1644,6 +1733,12 @@ function drawPinsAndThreadsOnTop(p) {
 }
 
 function updateHoverState(p) {
+  if (draggingDocCard) {
+    hoveredDocId = draggingDocCard.id;
+    p.cursor("grabbing");
+    return;
+  }
+
   const hit = getDocAtPosition(p.mouseX, p.mouseY);
   hoveredDocId = hit ? hit.id : null;
 
@@ -1651,7 +1746,11 @@ function updateHoverState(p) {
     revealSecretWithForensicTool(hit);
   }
 
-  p.cursor(hit ? p.HAND : p.ARROW);
+  if (hit && appState.deskTool === "move") {
+    p.cursor("grab");
+  } else {
+    p.cursor(hit ? p.HAND : p.ARROW);
+  }
 }
 
 function getDocAtPosition(mx, my) {
